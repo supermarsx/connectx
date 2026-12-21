@@ -293,7 +293,7 @@ export const GameScreen: React.FC = () => {
         config={config.board}
         blocked={blockedCells}
         winner={winner}
-        lastMove={lastMove ? { row: lastMove.row, col: lastMove.col } : null}
+        lastMove={lastMove}
         players={config.players}
         onColumnClick={handleColumnClick}
         mode={config.mode}

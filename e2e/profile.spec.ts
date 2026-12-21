@@ -52,10 +52,7 @@ test.describe('Profile — Username & Stats', () => {
 
     // Read initial stats
     const statsText = page.locator('text=/Games:.*Wins:/');
-    let initialText = '';
-    if (await statsText.count() > 0) {
-      initialText = (await statsText.first().textContent()) || '';
-    }
+    await expect(statsText.first()).toHaveText('Games: 0 | Wins: 0');
 
     // Play and win a game
     await page.getByText('Play Local').click();
@@ -83,17 +80,8 @@ test.describe('Profile — Username & Stats', () => {
 
     // Return to menu
     const menuBtn = page.getByText('Back to Menu');
-    if (await menuBtn.isVisible()) {
-      await menuBtn.click();
-      await page.waitForTimeout(300);
-    }
-
-    // Check stats changed
-    if (await statsText.count() > 0 && initialText) {
-      const newText = await statsText.first().textContent();
-      // Stats should have changed (games played increased)
-      // This is a soft check — depends on profile store implementation
-    }
+    await menuBtn.click();
+    await expect(statsText.first()).toHaveText('Games: 1 | Wins: 1');
   });
 });
 

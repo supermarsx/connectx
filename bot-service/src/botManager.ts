@@ -125,7 +125,7 @@ export class BotManager {
       if (!player) continue;
 
       if (state.currentTurn === bot.botId) {
-        this.scheduleMove(matchId, botId, bot, state);
+        this.scheduleMove(matchId, botId, bot);
         return; // Only one bot can have the current turn
       }
     }
@@ -135,7 +135,6 @@ export class BotManager {
     matchId: string,
     botId: string,
     bot: BotInstance,
-    state: BotMatchState,
   ): void {
     const key = `${matchId}:${botId}`;
     if (this.inflight.has(key)) return;

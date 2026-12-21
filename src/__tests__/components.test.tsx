@@ -17,7 +17,7 @@ vi.mock('../engine/sound.ts', () => ({
 import { Board } from '../components/Board.tsx';
 import { Cell } from '../components/Cell.tsx';
 import { AvatarIcon } from '../components/AvatarIcon.tsx';
-import type { Board as BoardType, PlayerConfig, BoardConfig } from '../engine/types.ts';
+import type { Board as BoardType, PlayerConfig, BoardConfig, PlayerAvatar } from '../engine/types.ts';
 import { EMPTY_CELL, PIECE_PATTERNS } from '../engine/types.ts';
 import { createBoard } from '../engine/board.ts';
 
@@ -25,13 +25,13 @@ import { createBoard } from '../engine/board.ts';
 
 describe('AvatarIcon component', () => {
   it('renders the correct emoji for each avatar', () => {
-    const map: Record<string, string> = {
+    const map: Record<PlayerAvatar, string> = {
       cat: '🐱', dog: '🐶', bear: '🐻', fox: '🦊',
       owl: '🦉', bunny: '🐰', panda: '🐼', frog: '🐸',
     };
     for (const [avatar, emoji] of Object.entries(map)) {
       const { container } = render(
-        <AvatarIcon avatar={avatar as any} size={32} color="#ff0000" />
+        <AvatarIcon avatar={avatar as PlayerAvatar} size={32} color="#ff0000" />
       );
       expect(container.textContent).toContain(emoji);
     }

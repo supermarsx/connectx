@@ -46,8 +46,8 @@ return 1
 
 export async function removeConnection(socketId: string): Promise<void> {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (redis as any).eval(
+    if (!("eval" in redis)) throw new Error("Cache does not support EVAL");
+    await redis.eval(
       REMOVE_CONN_LUA,
       4,
       `${PREFIX}socket:${socketId}`,

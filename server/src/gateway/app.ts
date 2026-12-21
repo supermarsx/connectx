@@ -84,7 +84,11 @@ export function createApp() {
   });
 
   // ── Error handler ──
-  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: Error, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
     console.error("[server] Unhandled error:", err.message);
     res.status(500).json({ error: "Internal server error" });
   });

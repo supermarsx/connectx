@@ -3,14 +3,12 @@ import {
   createBoard,
   dropPiece,
   isValidMove,
-  getValidMoves,
-  isBoardFull,
   generateBlockedCells,
   cloneBoard,
 } from "../engine/board.js";
 import { checkWinAtPosition, findWinner, getWinningCells } from "../engine/winDetection.js";
 import { getBotMove } from "../engine/bot.js";
-import type { Board, BoardConfig } from "../engine/types.js";
+import type { BoardConfig } from "../engine/types.js";
 import { EMPTY_CELL, DEFAULT_BOARD_CONFIG } from "../engine/types.js";
 
 // ── Board Creation ──
@@ -54,7 +52,7 @@ describe("dropPiece", () => {
   });
 
   it("stacks pieces with gravity", () => {
-    let board = createBoard();
+    const board = createBoard();
     const r1 = dropPiece(board, 0, 1)!;
     expect(r1.row).toBe(5);
     const r2 = dropPiece(r1.board, 0, 2)!;
@@ -66,7 +64,7 @@ describe("dropPiece", () => {
   it("returns null for a full column", () => {
     let board = createBoard();
     for (let i = 0; i < 6; i++) {
-      const res = dropPiece(board, 0, (i % 2) + 1 as any);
+      const res = dropPiece(board, 0, (i % 2) + 1);
       expect(res).not.toBeNull();
       board = res!.board;
     }
@@ -152,7 +150,7 @@ describe("generateBlockedCells", () => {
     let board = createBoard();
     for (let col = 0; col < 7; col++) {
       for (let row = 0; row < 6; row++) {
-        board = dropPiece(board, col, ((row + col) % 2) + 1 as any)!.board;
+        board = dropPiece(board, col, ((row + col) % 2) + 1)!.board;
       }
     }
     const blocked = generateBlockedCells(board);
@@ -295,7 +293,7 @@ describe("getBotMove", () => {
     let board = createBoard();
     for (let col = 0; col < 7; col++) {
       for (let row = 0; row < 6; row++) {
-        board = dropPiece(board, col, ((row + col) % 2) + 1 as any)!.board;
+        board = dropPiece(board, col, ((row + col) % 2) + 1)!.board;
       }
     }
     const col = getBotMove(board, 1, "easy");

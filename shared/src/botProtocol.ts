@@ -3,8 +3,6 @@
  * Single source of truth for bot ↔ server communication.
  */
 
-import type { BoardConfig, Board } from './engine/types.js';
-
 /** Server → Bot: spawn a new bot in a match */
 export interface BotSpawnRequest {
   matchId: string;

@@ -1,6 +1,9 @@
 import { config } from "../config.js";
 
-let redis: any;
+import type RedisClient from "ioredis";
+import type { MemoryCache } from "./memoryCache.js";
+
+let redis: MemoryCache | RedisClient;
 
 if (config.DB_PROVIDER === "sqlite") {
   const { MemoryCache } = await import("./memoryCache.js");

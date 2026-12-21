@@ -117,9 +117,10 @@ test.describe('Lobby Configuration', () => {
   });
 
   test('board preview updates with configuration', async ({ page }) => {
-    // The lobby should show a board preview
-    const preview = page.locator('[class*="preview"], [class*="mini"]');
-    // Board preview may or may not exist — just check no crash
-    await page.waitForTimeout(300);
+    const boardSize = page.locator('.setting-card').filter({ hasText: 'Board Size' });
+    await boardSize.getByRole('button', { name: 'Custom', exact: true }).click();
+    await page.getByRole('spinbutton', { name: 'Rows' }).fill('9');
+    await page.getByRole('spinbutton', { name: 'Cols' }).fill('8');
+    await expect(page.getByText('9 × 8', { exact: true })).toBeVisible();
   });
 });

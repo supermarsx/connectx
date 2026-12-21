@@ -24,12 +24,12 @@ export const Board: React.FC<BoardProps> = React.memo(function Board({
   board, config, blocked, winner, lastMove, players, onColumnClick, mode, currentPlayerColor, gameActive, shakeColumn, forceColorblindPatterns,
 }) {
   const [hoveredCol, setHoveredCol] = useState<number | null>(null);
-  const [droppingCell, setDroppingCell] = useState<{ row: number; col: number } | null>(null);
+  const [animatedMove, setAnimatedMove] = useState<BoardProps["lastMove"]>(null);
+  const droppingCell = lastMove === animatedMove ? null : lastMove;
 
   useEffect(() => {
     if (lastMove) {
-      setDroppingCell({ row: lastMove.row, col: lastMove.col });
-      const timer = setTimeout(() => setDroppingCell(null), 280);
+      const timer = setTimeout(() => setAnimatedMove(lastMove), 280);
       return () => clearTimeout(timer);
     }
   }, [lastMove]);

@@ -48,10 +48,14 @@ async function gracefulShutdown(signal: string) {
   try {
     const { getDb } = await import("./db/provider.js");
     await getDb().close();
-  } catch {}
+  } catch (error) {
+    console.error("[server] Failed to close the database:", error);
+  }
   try {
-    if (redis.quit) await redis.quit();
-  } catch {}
+    await redis.quit();
+  } catch (error) {
+    console.error("[server] Failed to close the cache:", error);
+  }
   process.exit(0);
 }
 

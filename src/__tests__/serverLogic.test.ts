@@ -128,6 +128,8 @@ describe('Match logic: processMove patterns', () => {
     board = dropPiece(board, 0, 1)!.board;
     board = dropPiece(board, 1, 2)!.board;
 
+    expect(board[STD_CONFIG.rows - 1].slice(0, 2)).toEqual([1, 2]);
+
     // "Next round": create fresh board
     const newBoard = createBoard(STD_CONFIG);
     for (const row of newBoard) {

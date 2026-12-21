@@ -8,7 +8,6 @@ import type {
   BotRoundStarted,
   BotMatchEnded,
   BotDespawnRequest,
-  BotMoveSubmission,
   ServerToBotEvents,
   BotToServerEvents,
 } from "./types.js";

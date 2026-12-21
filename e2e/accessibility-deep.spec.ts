@@ -148,8 +148,7 @@ test.describe('Accessibility — Colorblind Patterns', () => {
     await page.waitForTimeout(300);
 
     // Check that SVG pattern defs exist
-    const patterns = page.locator('pattern, defs');
-    // Patterns may or may not be visible depending on implementation
+    await expect(page.locator('.board defs pattern')).toHaveCount(3);
   });
 });
 
@@ -236,7 +235,6 @@ test.describe('Accessibility — Focus Indicators', () => {
       return style.outline || style.outlineStyle;
     });
 
-    // Should not be "none" for focus-visible
-    // Note: :focus-visible may not trigger on all browser tab events
+    expect(outline).not.toContain("none");
   });
 });

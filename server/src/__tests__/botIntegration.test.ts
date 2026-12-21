@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
 /**
  * Bot Integration Tests
@@ -50,7 +50,7 @@ describe("Bot Integration", () => {
       });
 
       const match = mockGetMatch("match-1");
-      const spoofPlayer = match.players.find((p: any) => p.userId === "human-1");
+      const spoofPlayer = (match.players as Array<{ userId: string; isBot: boolean }>).find((p) => p.userId === "human-1");
       expect(spoofPlayer?.isBot).toBe(false);
     });
 
@@ -67,9 +67,9 @@ describe("Bot Integration", () => {
       mockProcessMove.mockResolvedValue({ type: "moved" });
 
       const foundMatch = mockGetMatch("match-1");
-      const botPlayer = foundMatch.players.find((p: any) => p.userId === "bot-123");
+      const botPlayer = (foundMatch as typeof match).players.find((p) => p.userId === "bot-123");
       expect(botPlayer).toBeDefined();
-      expect(botPlayer.isBot).toBe(true);
+      expect(botPlayer?.isBot).toBe(true);
     });
 
     it("processes valid bot move through processMove", async () => {
@@ -172,9 +172,9 @@ describe("Bot Integration", () => {
       ];
       mockGetAllActiveMatches.mockReturnValue(activeMatches);
 
-      const matches = mockGetAllActiveMatches();
-      const matchesWithBots = matches.filter((m: any) =>
-        m.players.some((p: any) => p.isBot),
+      const matches = mockGetAllActiveMatches() as typeof activeMatches;
+      const matchesWithBots = matches.filter((m) =>
+        m.players.some((p) => p.isBot),
       );
       expect(matchesWithBots).toHaveLength(1);
       expect(matchesWithBots[0].matchId).toBe("match-1");
@@ -193,9 +193,9 @@ describe("Bot Integration", () => {
       ];
       mockGetAllActiveMatches.mockReturnValue(activeMatches);
 
-      const matches = mockGetAllActiveMatches();
-      const matchesWithBots = matches.filter((m: any) =>
-        m.players.some((p: any) => p.isBot),
+      const matches = mockGetAllActiveMatches() as typeof activeMatches;
+      const matchesWithBots = matches.filter((m) =>
+        m.players.some((p) => p.isBot),
       );
       expect(matchesWithBots).toHaveLength(0);
     });

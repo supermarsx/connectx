@@ -37,7 +37,8 @@ function signToken(payload: { id: string; username: string }): string {
 }
 
 function sanitizeUser(row: Record<string, unknown>) {
-  const { password_hash: _, ...rest } = row;
+  const rest = { ...row };
+  delete rest.password_hash;
   return rest;
 }
 

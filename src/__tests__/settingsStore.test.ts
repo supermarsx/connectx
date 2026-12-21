@@ -2,7 +2,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 // Must run before any module evaluation — vi.hoisted is processed before vi.mock and imports
 vi.hoisted(() => {
-  (globalThis as any).matchMedia = (query: string) => ({
+  vi.stubGlobal('matchMedia', (query: string): MediaQueryList => ({
     matches: false,
     media: query,
     onchange: null,
@@ -11,7 +11,7 @@ vi.hoisted(() => {
     addEventListener: () => {},
     removeEventListener: () => {},
     dispatchEvent: () => false,
-  });
+  }));
 });
 
 // Mock sound module

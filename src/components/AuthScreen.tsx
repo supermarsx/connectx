@@ -179,7 +179,9 @@ export const AuthScreen: React.FC = () => {
       <button onClick={() => {
         sessionStorage.removeItem('connectx-online-flow');
         sessionStorage.removeItem('connectx-online-phase');
-        useOnlineStore.getState().isOnlineFlow && useOnlineStore.setState({ isOnlineFlow: false });
+        if (useOnlineStore.getState().isOnlineFlow) {
+          useOnlineStore.setState({ isOnlineFlow: false });
+        }
       }} style={{
         padding: '10px 24px', borderRadius: '12px',
         border: '2px solid var(--color-neutral-900)', backgroundColor: 'var(--color-neutral-50)',

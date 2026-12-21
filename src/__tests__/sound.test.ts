@@ -38,7 +38,7 @@ const mockAudioCtx = {
   createOscillator: vi.fn(() => ({ ...mockOscillator, frequency: { ...mockOscillator.frequency }, type: 'sine' })),
   createBufferSource: vi.fn(() => ({ ...mockBufferSource })),
   createBiquadFilter: vi.fn(() => ({ ...mockFilter, frequency: { value: 0 }, Q: { value: 0 } })),
-  createBuffer: vi.fn((_channels: number, length: number, _sampleRate: number) => ({
+  createBuffer: vi.fn((_channels: number, length: number) => ({
     getChannelData: vi.fn(() => new Float32Array(length)),
   })),
 };
