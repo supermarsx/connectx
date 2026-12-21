@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+  workflow_dispatch:
   pull_request:
     branches: [main]
 
@@ -35,3 +36,66 @@ jobs:
 
       - name: Type check & Build PWA
         run: npm run build
+
+      - name: Smoke-test extracted web release offline
+        run: |
+          set -euo pipefail
+          npx --no-install playwright install --with-deps chromium
+          mkdir -p out smoke
+          (cd dist && zip -qr ../out/connectx-web.zip .)
+          unzip -q out/connectx-web.zip -d smoke
+          python3 -m http.server 4182 --bind 127.0.0.1 --directory smoke &
+          trap 'kill "$!"' EXIT
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4182/ >/dev/null
+          node scripts/verify-web.mjs http://127.0.0.1:4182/
+          (cd out && sha256sum connectx-web.zip > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connectx-web-${{ github.sha }}
+          path: out/
+          if-no-files-found: error
+  release:
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CONNECTX_RELEASE_VERSION != ''
+    runs-on: ubuntu-latest
+    concurrency:
+      group: connectx-release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: version
+        env:
+          REQUESTED: ${{ vars.CONNECTX_RELEASE_VERSION }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 1
+          if [[ "$version" == "$REQUESTED" ]]; then echo "tag=v$version" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/download-artifact@v4
+        if: steps.version.outputs.tag != ''
+        with:
+          name: connectx-web-${{ github.sha }}
+          path: out
+      - name: Publish only this run's tested ZIP
+        if: steps.version.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          (cd out && sha256sum -c SHA256SUMS)
+          current_head() { gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha; }
+          [[ "$(current_head)" == "$GITHUB_SHA" ]] || { echo "Superseded; no release"; exit 0; }
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; leaving it untouched."
+            exit 0
+          fi
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/tags?per_page=100" --jq '.[].name')
+          if grep -Fxq "$TAG" <<< "$tags"; then echo "Tag already exists; inspect it."; exit 1; fi
+          gh release create "$TAG" out/connectx-web.zip out/SHA256SUMS --target "$GITHUB_SHA" --title "ConnectX $TAG" --generate-notes --draft
+          [[ "$(current_head)" == "$GITHUB_SHA" ]] || { echo "Superseded; leaving draft unpublished"; exit 1; }
+          gh release edit "$TAG" --draft=false --latest
