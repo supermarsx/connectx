@@ -6,6 +6,12 @@
   "workspaces": ["shared", "server", "bot-service"],
   "description": "ConnectX — A modern, cross-platform reimagining of Connect 4",
   "scripts": {
+    "predev": "npm run build --workspace @connectx/shared",
+    "prebuild": "npm run build --workspace @connectx/shared",
+    "pretest": "npm run build --workspace @connectx/shared",
+    "pretest:all": "npm run build --workspace @connectx/shared",
+    "pretest:watch": "npm run build --workspace @connectx/shared",
+    "smoke:services": "npm run build -w server && npm run build -w bot-service && node --test scripts/smoke-services.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",

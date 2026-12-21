@@ -9,7 +9,8 @@ services:
       - "3001:3001"
     environment:
       - NODE_ENV=production
-      - BOT_SERVICE_SECRET=${BOT_SERVICE_SECRET:-bot-service-dev-secret}
+      - JWT_SECRET=${JWT_SECRET:?Choose a unique JWT_SECRET}
+      - BOT_SERVICE_SECRET=${BOT_SERVICE_SECRET:?Choose a unique BOT_SERVICE_SECRET}
       - DB_PROVIDER=sqlite
     volumes:
       - server-data:/app/data
@@ -22,7 +23,7 @@ services:
       - "3002:3002"
     environment:
       - GAME_SERVER_URL=http://server:3001
-      - BOT_SERVICE_SECRET=${BOT_SERVICE_SECRET:-bot-service-dev-secret}
+      - BOT_SERVICE_SECRET=${BOT_SERVICE_SECRET:?Choose a unique BOT_SERVICE_SECRET}
       - MAX_CONCURRENT_BOTS=100
     depends_on:
       - server

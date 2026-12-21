@@ -14,8 +14,10 @@ export const httpServer = http.createServer(app);
 
 createSocketServer(httpServer);
 
-httpServer.listen(config.PORT, async () => {
-  console.log(`[server] ConnectX server listening on port ${config.PORT}`);
+httpServer.listen(config.PORT, config.HOST, async () => {
+  const address = httpServer.address();
+  const port = typeof address === "object" && address ? address.port : config.PORT;
+  console.log(`[server] ConnectX server listening on port ${port}`);
   console.log(`[server] CORS origin: ${config.CORS_ORIGIN}`);
 
   // Recover any in-flight matches from Redis after a restart

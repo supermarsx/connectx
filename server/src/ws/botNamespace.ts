@@ -41,7 +41,7 @@ export function initBotNamespace(io: Server): void {
   // Authenticate bot service via shared secret
   botNamespace.use((socket, next) => {
     const secret = socket.handshake.auth?.secret;
-    if (!secret || secret !== config.BOT_SERVICE_SECRET) {
+    if (!config.BOT_SERVICE_ENABLED || !secret || secret !== config.BOT_SERVICE_SECRET) {
       console.warn("[botNamespace] Bot service connection rejected: invalid secret");
       next(new Error("Authentication failed"));
       return;

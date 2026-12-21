@@ -1,9 +1,10 @@
 import http from "node:http";
 import { botManager } from "./botManager.js";
+import { config } from "./config.js";
 
 let server: http.Server | null = null;
 
-export function startHealthServer(port = 3002): void {
+export function startHealthServer(port = config.HEALTH_PORT): void {
   server = http.createServer((req, res) => {
     if (req.url === "/health" && req.method === "GET") {
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -21,8 +22,11 @@ export function startHealthServer(port = 3002): void {
     }
   });
 
-  server.listen(port, () => {
-    console.log(`[health] Health endpoint listening on :${port}/health`);
+  const listener = server;
+  listener.listen(port, config.HOST, () => {
+    const address = listener.address();
+    const listeningPort = typeof address === "object" && address ? address.port : port;
+    console.log(`[health] Health endpoint listening on :${listeningPort}/health`);
   });
 }
 

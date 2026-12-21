@@ -2,8 +2,15 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+const isLocal = process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test";
+const configuredBotSecret = process.env.BOT_SERVICE_SECRET;
+const botSecret = configuredBotSecret && configuredBotSecret !== "bot-service-dev-secret"
+  ? configuredBotSecret
+  : isLocal ? "bot-service-dev-secret" : undefined;
+
 export const config = {
   PORT: parseInt(process.env.PORT || "3001", 10),
+  HOST: process.env.HOST,
   DB_PROVIDER: (process.env.DB_PROVIDER || "postgres") as "postgres" | "sqlite",
   DATABASE_URL:
     process.env.DATABASE_URL ||
@@ -24,7 +31,7 @@ export const config = {
   })(),
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "7d",
   CORS_ORIGIN: process.env.CORS_ORIGIN || "http://localhost:5173",
-  BOT_SERVICE_SECRET: process.env.BOT_SERVICE_SECRET || "bot-service-dev-secret",
-  BOT_SERVICE_ENABLED: process.env.BOT_SERVICE_ENABLED !== "false",
+  BOT_SERVICE_SECRET: botSecret,
+  BOT_SERVICE_ENABLED: process.env.BOT_SERVICE_ENABLED !== "false" && Boolean(botSecret),
   BOT_FALLBACK_ENABLED: process.env.BOT_FALLBACK_ENABLED !== "false",
 } as const;

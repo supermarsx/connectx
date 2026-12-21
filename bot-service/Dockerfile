@@ -24,7 +24,8 @@ FROM node:22-slim
 WORKDIR /app
 
 COPY --from=build /app/package.json /app/package-lock.json ./
-COPY --from=build /app/shared/ shared/
+COPY --from=build /app/shared/package.json shared/
+COPY --from=build /app/shared/dist/ shared/dist/
 COPY --from=build /app/bot-service/package.json bot-service/
 COPY --from=build /app/bot-service/dist/ bot-service/dist/
 

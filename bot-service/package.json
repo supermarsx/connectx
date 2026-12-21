@@ -4,6 +4,9 @@
   "type": "module",
   "private": true,
   "scripts": {
+    "predev": "npm run build --workspace @connectx/shared",
+    "prebuild": "npm run build --workspace @connectx/shared",
+    "pretest": "npm run build --workspace @connectx/shared",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",

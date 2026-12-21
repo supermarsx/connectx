@@ -4,8 +4,12 @@
   "type": "module",
   "private": true,
   "scripts": {
+    "predev": "npm run build --workspace @connectx/shared",
+    "prebuild": "npm run build --workspace @connectx/shared",
+    "pretest": "npm run build --workspace @connectx/shared",
+    "predb:init": "npm run build --workspace @connectx/shared",
     "dev": "tsx watch src/index.ts",
-    "build": "tsc",
+    "build": "tsc && node scripts/copy-schema.mjs",
     "start": "node dist/index.js",
     "db:init": "tsx src/db/init.ts",
     "test": "vitest run"

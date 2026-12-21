@@ -24,8 +24,7 @@ export function connectToServer(): BotSocket {
     `[connection] Connecting to game server at ${config.GAME_SERVER_URL}...`,
   );
 
-  socket = io(config.GAME_SERVER_URL, {
-    path: "/bot-service",
+  socket = io(new URL("/bot-service", config.GAME_SERVER_URL).href, {
     auth: {
       secret: config.BOT_SERVICE_SECRET,
     },
