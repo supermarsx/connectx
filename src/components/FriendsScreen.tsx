@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useOnlineStore } from '../store/onlineStore.ts';
 import { api } from '../services/api.ts';
 
@@ -56,49 +56,35 @@ const btnStyle = (color: string): React.CSSProperties => ({
 export const FriendsScreen: React.FC = () => {
   const setOnlinePhase = useOnlineStore(s => s.setOnlinePhase);
   const [tab, setTab] = useState<Tab>('friends');
-  const [friends, setFriends] = useState<Friend[]>([]);
-  const [pending, setPending] = useState<PendingRequest[]>([]);
+  const [friends, setFriends] = useState<Friend[] | null>(null);
+  const [pending, setPending] = useState<PendingRequest[] | null>(null);
   const [searchUsername, setSearchUsername] = useState('');
-  const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searchResults, setSearchResults] = useState<Array<{ userId: string; username: string; rating: number }>>([]);
   const [searchLoading, setSearchLoading] = useState(false);
 
-  const loadFriends = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await api.getFriends();
-      setFriends(data.friends);
-    } catch {
-      setFriends([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const loadPending = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await api.getPendingRequests();
-      setPending(data.requests);
-    } catch {
-      setPending([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    if (tab === 'friends') loadFriends();
-    if (tab === 'pending') loadPending();
-  }, [tab, loadFriends, loadPending]);
+    let current = true;
+    if (tab === 'friends') {
+      void api.getFriends().then(
+        data => { if (current) setFriends(data.friends); },
+        () => { if (current) setFriends([]); },
+      );
+    } else if (tab === 'pending') {
+      void api.getPendingRequests().then(
+        data => { if (current) setPending(data.requests); },
+        () => { if (current) setPending([]); },
+      );
+    }
+    return () => { current = false; };
+  }, [tab]);
 
   const handleAccept = async (requesterId: string) => {
     try {
       await api.acceptFriendRequest(requesterId);
       setMessage('Friend request accepted!');
-      loadPending();
+      setPending(previous => previous?.filter(request => request.userId !== requesterId) ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to accept');
     }
@@ -108,7 +94,7 @@ export const FriendsScreen: React.FC = () => {
     try {
       await api.declineFriendRequest(requesterId);
       setMessage('Request declined');
-      loadPending();
+      setPending(previous => previous?.filter(request => request.userId !== requesterId) ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to decline');
     }
@@ -118,7 +104,7 @@ export const FriendsScreen: React.FC = () => {
     try {
       await api.removeFriend(userId);
       setMessage('Friend removed');
-      loadFriends();
+      setFriends(previous => previous?.filter(friend => friend.userId !== userId) ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to remove');
     }
@@ -155,7 +141,12 @@ export const FriendsScreen: React.FC = () => {
     }
   };
 
-  const clearMessages = () => {
+  const selectTab = (nextTab: Tab) => {
+    if (nextTab !== tab) {
+      if (nextTab === 'friends') setFriends(null);
+      if (nextTab === 'pending') setPending(null);
+      setTab(nextTab);
+    }
     setMessage(null);
     setError(null);
   };
@@ -194,13 +185,13 @@ export const FriendsScreen: React.FC = () => {
       {/* Tabs */}
       <div style={cardStyle}>
         <div style={{ display: 'flex', borderBottom: '2px solid var(--color-neutral-900)' }}>
-          <button style={tabStyle(tab === 'friends')} onClick={() => { setTab('friends'); clearMessages(); }}>
+          <button style={tabStyle(tab === 'friends')} onClick={() => selectTab('friends')}>
             Friends
           </button>
-          <button style={tabStyle(tab === 'pending')} onClick={() => { setTab('pending'); clearMessages(); }}>
+          <button style={tabStyle(tab === 'pending')} onClick={() => selectTab('pending')}>
             Pending
           </button>
-          <button style={tabStyle(tab === 'add')} onClick={() => { setTab('add'); clearMessages(); }}>
+          <button style={tabStyle(tab === 'add')} onClick={() => selectTab('add')}>
             Add Friend
           </button>
         </div>
@@ -208,7 +199,7 @@ export const FriendsScreen: React.FC = () => {
         <div style={{ padding: '16px', minHeight: '200px' }}>
           {/* Friends Tab */}
           {tab === 'friends' && (
-            loading ? (
+            friends === null ? (
               <div style={{ textAlign: 'center', color: 'var(--color-neutral-400)', fontWeight: 600 }}>Loading...</div>
             ) : friends.length === 0 ? (
               <div style={{ textAlign: 'center', color: 'var(--color-neutral-400)', fontWeight: 600 }}>
@@ -248,7 +239,7 @@ export const FriendsScreen: React.FC = () => {
 
           {/* Pending Tab */}
           {tab === 'pending' && (
-            loading ? (
+            pending === null ? (
               <div style={{ textAlign: 'center', color: 'var(--color-neutral-400)', fontWeight: 600 }}>Loading...</div>
             ) : pending.length === 0 ? (
               <div style={{ textAlign: 'center', color: 'var(--color-neutral-400)', fontWeight: 600 }}>
