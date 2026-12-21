@@ -5,8 +5,8 @@
 export { checkWinAtPosition, findWinner, getWinningCells } from '@connectx/shared/engine';
 
 // Client-only bonus calculation
-import type { Board, PlayerId, BoardConfig, RoundResult } from './types.ts';
-import { EMPTY_CELL, DEFAULT_BOARD_CONFIG } from './types.ts';
+import type { Board, PlayerId, RoundResult } from './types.ts';
+import { EMPTY_CELL } from './types.ts';
 
 const DIRECTIONS = [
   { dr: 0, dc: 1 },

@@ -236,6 +236,9 @@ export async function handlePlayerReconnect(
   // Send full state to reconnecting player
   socket.emit("match_started", {
     matchId: match.matchId,
+    round: match.round,
+    scores: match.scores,
+    blockedCells: match.blockedCells,
     board: match.board,
     turnOrder: match.players.map((p) => p.userId),
     currentTurn: match.players[match.currentTurnIndex].userId,
@@ -327,6 +330,8 @@ async function broadcastMoveOutcome(
         if (roundStart) {
           io.to(matchId).emit("state_update", {
             board: roundStart.board,
+            round: roundStart.round,
+            blockedCells: matchManager.getMatch(matchId)?.blockedCells,
             currentTurn: roundStart.currentTurn,
             lastMove: { row: -1, col: -1, playerId: "" },
             scores:
@@ -380,6 +385,7 @@ async function broadcastMoveOutcome(
 
       io.to(matchId).emit("match_end", {
         winner: outcome.winner,
+        board: outcome.board,
         finalScores: outcome.finalScores,
         ratingChanges,
       });

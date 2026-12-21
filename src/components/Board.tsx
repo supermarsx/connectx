@@ -45,6 +45,7 @@ export const Board: React.FC<BoardProps> = React.memo(function Board({
     return map;
   }, [players]);
 
+  const hoverColumn = useCallback((col: number) => { if (gameActive) setHoveredCol(col); }, [gameActive]);
   const winningSet = useMemo(() => {
     if (!winner || !lastMove) return new Set<string>();
     const cells = getWinningCells(board, lastMove.row, lastMove.col, config.connectN);
@@ -139,7 +140,7 @@ export const Board: React.FC<BoardProps> = React.memo(function Board({
                 playerOutlineColors={playerOutlineColors}
                 pattern={forceColorblindPatterns ? (PIECE_PATTERNS[(player?.id ?? 1) - 1] ?? 'solid') : player?.pattern}
                 onClick={onColumnClick}
-                onMouseEnter={() => { if (gameActive) setHoveredCol(colIdx); }}
+                onMouseEnter={hoverColumn}
               />
             );
           })

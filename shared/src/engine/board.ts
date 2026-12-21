@@ -89,8 +89,8 @@ export function isBoardFull(board: Board, blocked?: boolean[][]): boolean {
  * Generate blocked cells grid for fullboard mode.
  * All cells that were occupied in the previous round become blocked.
  */
-export function generateBlockedCells(previousBoard: Board): boolean[][] {
-  return previousBoard.map(row =>
-    row.map(cell => cell !== EMPTY_CELL)
+export function generateBlockedCells(previousBoard: Board, previousBlocked?: boolean[][]): boolean[][] {
+  return previousBoard.map((row, r) =>
+    row.map((cell, c) => cell !== EMPTY_CELL || previousBlocked?.[r]?.[c] === true)
   );
 }

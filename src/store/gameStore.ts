@@ -91,7 +91,7 @@ interface GameActions {
   resetToLobby: () => void;
 
   /** Trigger bot move if it's a bot's turn */
-  triggerBotMove: () => void;
+  triggerBotMove: (fallback?: 'medium') => void;
 }
 
 export type GameStore = GameState & GameActions;
@@ -178,7 +178,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
         newScores[winner] += bonus;
       }
 
-      let isMatchOver = state.round >= state.config.totalRounds;
+      const resetNext = state.config.fullBoardResetInterval > 0 &&
+        state.round % state.config.fullBoardResetInterval === 0;
+      const exhausted = state.config.mode === 'fullboard' && !resetNext &&
+        isBoardFull(result.board, blocked);
+      let isMatchOver = exhausted || state.round >= state.config.totalRounds;
       if (state.config.matchWinCondition === 'first-to-n' && winner) {
         const roundResults = [...state.roundResults, roundResult];
         const actualWins = roundResults.filter(r => r.winner === winner).length;
@@ -231,7 +235,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       const shouldReset = interval > 0 && (state.round % interval === 0);
       blocked = shouldReset
         ? createBlockedGrid(state.config.board)
-        : generateBlockedCells(state.board);
+        : generateBlockedCells(state.board, state.blockedCells);
     } else {
       blocked = createBlockedGrid(state.config.board);
     }
@@ -285,7 +289,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
   },
 
-  triggerBotMove: () => {
+  triggerBotMove: (fallback) => {
     const state = get();
     if (state.phase !== 'playing') return;
 
@@ -299,9 +303,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const col = getBotMove(
       state.board,
       currentPlayer.id,
-      currentPlayer.botDifficulty ?? 'easy',
+      fallback ?? currentPlayer.botDifficulty ?? 'easy',
       state.config.board,
-      blocked
+      blocked,
+      state.config.players.length
     );
 
     if (col >= 0) {

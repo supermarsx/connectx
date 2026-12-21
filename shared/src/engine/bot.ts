@@ -139,6 +139,8 @@ function hardBot(
     (a, b) => Math.abs(a - center) - Math.abs(b - center),
   );
 
+  const instant = findWinningMove(board, botPlayer, sortedMoves, config, blocked);
+  if (instant !== -1) return instant;
   const nextPlayer = getNextPlayer(botPlayer, playerCount);
   const startTime = Date.now();
 
@@ -191,16 +193,11 @@ function minimax(
   playerCount: number = 2,
   startTime?: number,
 ): number {
+  if (depth === 0 || (startTime !== undefined && Date.now() - startTime >= MINIMAX_TIME_LIMIT_MS)) {
+    return evaluateBoard(board, botPlayer, config, blocked);
+  }
   const validMoves = getValidMoves(board, blocked);
-
-  if (depth === 0 || validMoves.length === 0) {
-    return evaluateBoard(board, botPlayer, config, playerCount);
-  }
-
-  // Time limit check
-  if (startTime !== undefined && Date.now() - startTime >= MINIMAX_TIME_LIMIT_MS) {
-    return evaluateBoard(board, botPlayer, config, playerCount);
-  }
+  if (!validMoves.length) return 0;
 
   const isMaximizing = currentPlayerId === botPlayer;
 
@@ -271,67 +268,38 @@ function minimax(
   }
 }
 
-function evaluateBoard(
-  board: Board,
-  botPlayer: PlayerId,
-  config: BoardConfig,
-  playerCount: number = 2,
-): number {
-  let score = 0;
-  const rows = board.length;
-  const cols = board[0].length;
-  const opponents = getOpponents(botPlayer, playerCount);
+const DIRECTIONS = [[0, 1], [1, 0], [1, 1], [1, -1]] as const;
 
+/** A window counts only if one player can still finish it. No leaf allocations. */
+function evaluateBoard(board: Board, botPlayer: PlayerId, config: BoardConfig, blocked?: boolean[][]): number {
+  const { rows, cols, connectN: n } = config;
   const centerCol = Math.floor(cols / 2);
+  let score = 0;
   for (let row = 0; row < rows; row++) {
-    if (board[row][centerCol] === botPlayer) score += 3;
-    for (const opp of opponents) {
-      if (board[row][centerCol] === opp) score -= 3;
-    }
+    const center = board[row][centerCol];
+    if (center !== EMPTY_CELL) score += center === botPlayer ? 3 : -3;
   }
-
-  const directions = [
-    { dr: 0, dc: 1 },
-    { dr: 1, dc: 0 },
-    { dr: 1, dc: 1 },
-    { dr: 1, dc: -1 },
-  ];
-
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      for (const { dr, dc } of directions) {
-        const window: number[] = [];
-        for (let i = 0; i < config.connectN; i++) {
-          const r = row + dr * i;
-          const c = col + dc * i;
-          if (r < 0 || r >= rows || c < 0 || c >= cols) break;
-          window.push(board[r][c]);
+  for (const [dr, dc] of DIRECTIONS) {
+    const endRow = rows - dr * (n - 1);
+    const startCol = dc < 0 ? n - 1 : 0;
+    const endCol = dc > 0 ? cols - n + 1 : cols;
+    for (let row = 0; row < endRow; row++) {
+      for (let col = startCol; col < endCol; col++) {
+        let owner = EMPTY_CELL, count = 0;
+        for (let i = 0; i < n; i++) {
+          const r = row + i * dr, c = col + i * dc, cell = board[r][c];
+          if (blocked?.[r][c] || (cell !== EMPTY_CELL && owner !== EMPTY_CELL && cell !== owner)) {
+            count = 0;
+            break;
+          }
+          if (cell !== EMPTY_CELL) { owner = cell; count++; }
         }
-        if (window.length === config.connectN) {
-          score += evaluateWindow(window, botPlayer, opponents);
-        }
+        if (count === n - 1) score += owner === botPlayer ? 5 : -4;
+        else if (count > 0 && count === n - 2) score += owner === botPlayer ? 2 : -1;
       }
     }
   }
-
   return score;
-}
-
-function evaluateWindow(
-  window: number[],
-  botPlayer: PlayerId,
-  opponents: PlayerId[],
-): number {
-  const botCount = window.filter((c) => c === botPlayer).length;
-  const oppCount = window.filter((c) => opponents.includes(c as PlayerId)).length;
-  const emptyCount = window.filter((c) => c === EMPTY_CELL).length;
-
-  if (botCount === 3 && emptyCount === 1) return 5;
-  if (botCount === 2 && emptyCount === 2) return 2;
-  if (oppCount === 3 && emptyCount === 1) return -4;
-  if (oppCount === 2 && emptyCount === 2) return -1;
-
-  return 0;
 }
 
 function findWinningMove(

@@ -16,7 +16,7 @@ interface CellProps {
   playerColors: Record<number, string>;
   playerOutlineColors: Record<number, string>;
   onClick: (col: number) => void;
-  onMouseEnter?: () => void;
+  onMouseEnter?: (col: number) => void;
 }
 
 function getPlayerColor(player: PlayerId, colors: Record<number, string>): string {
@@ -62,7 +62,7 @@ export const Cell: React.FC<CellProps> = React.memo(function Cell({
       role="button"
       aria-label={`Column ${col + 1}${isEmpty ? '' : `, Player ${value}`}${blocked ? ', blocked' : ''}`}
       onClick={() => onClick(col)}
-      onMouseEnter={onMouseEnter}
+      onMouseEnter={() => onMouseEnter?.(col)}
       style={{
         display: 'flex',
         alignItems: 'center',

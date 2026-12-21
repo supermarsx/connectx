@@ -160,9 +160,10 @@ export const useOnlineStore = create<OnlineStore>((set, get) => {
       set({ currentRoom: null, onlinePhase: 'menu' });
     });
 
-    wsService.on('match_started', (data: { matchId: string; board: number[][]; turnOrder: string[]; currentTurn: string; config: MatchConfig }) => {
+    wsService.on('match_started', (data: { matchId: string; board: number[][]; turnOrder: string[]; currentTurn: string; config: MatchConfig; round?: number; scores?: Record<string, number>; blockedCells?: boolean[][] }) => {
       const { user, onlineMatch } = get();
-      const players = onlineMatch?.players ?? get().currentRoom?.players ?? [];
+      const knownPlayers = onlineMatch?.players.length ? onlineMatch.players : get().currentRoom?.players ?? [];
+      const players = data.turnOrder.flatMap(id => knownPlayers.filter(p => p.id === id));
       const scores: Record<string, number> = {};
       players.forEach(p => { scores[p.id] = 0; });
       set({
@@ -172,8 +173,8 @@ export const useOnlineStore = create<OnlineStore>((set, get) => {
           currentTurn: data.currentTurn,
           myPlayerId: user?.id ?? '',
           players,
-          scores,
-          round: 1,
+          scores: data.scores ?? scores,
+          round: data.round ?? 1,
           totalRounds: data.config.totalRounds,
           config: data.config,
           winner: null,
@@ -182,7 +183,7 @@ export const useOnlineStore = create<OnlineStore>((set, get) => {
           disconnectedPlayers: [],
           ratingChanges: {},
           rematchVotes: [],
-          blockedCells: Array.from({ length: data.config.rows }, () =>
+          blockedCells: data.blockedCells ?? Array.from({ length: data.config.rows }, () =>
             Array.from({ length: data.config.cols }, () => false)
           ),
         },
@@ -190,17 +191,20 @@ export const useOnlineStore = create<OnlineStore>((set, get) => {
       });
     });
 
-    wsService.on('state_update', (data: { board: number[][]; currentTurn: string; lastMove: { row: number; col: number; playerId: string }; scores: Record<string, number>; blockedCells?: boolean[][] }) => {
+    wsService.on('state_update', (data: { round?: number; board: number[][]; currentTurn: string; lastMove: { row: number; col: number; playerId: string }; scores: Record<string, number>; blockedCells?: boolean[][] }) => {
       const match = get().onlineMatch;
       if (!match) return;
       boardSnapshot = null;
       currentTurnSnapshot = null;
+      const nextRound = data.round !== undefined && data.round > match.round;
       set({
+        ...(nextRound && { onlinePhase: 'online-playing' as const }),
         onlineMatch: {
           ...match,
           board: data.board,
           currentTurn: data.currentTurn,
-          lastMove: data.lastMove,
+          lastMove: nextRound ? null : data.lastMove,
+          ...(nextRound && { round: data.round!, winner: null, isDraw: false }),
           scores: data.scores,
           blockedCells: data.blockedCells ?? match.blockedCells,
         },
@@ -241,7 +245,7 @@ export const useOnlineStore = create<OnlineStore>((set, get) => {
       });
     });
 
-    wsService.on('match_end', (data: { winner: string | null; finalScores: Record<string, number>; ratingChanges: Record<string, number> }) => {
+    wsService.on('match_end', (data: { board?: number[][]; winner: string | null; finalScores: Record<string, number>; ratingChanges: Record<string, number> }) => {
       const match = get().onlineMatch;
       if (!match) return;
       set({
@@ -249,6 +253,8 @@ export const useOnlineStore = create<OnlineStore>((set, get) => {
           ...match,
           winner: data.winner,
           scores: data.finalScores,
+          board: data.board ?? match.board,
+          isDraw: data.winner === null,
           ratingChanges: data.ratingChanges,
         },
         onlinePhase: 'online-match-end',
@@ -419,11 +425,12 @@ export const useOnlineStore = create<OnlineStore>((set, get) => {
         const playerIndex = match.players.findIndex(p => p.id === match.myPlayerId);
         if (playerIndex !== -1) {
           const enginePlayerId = playerIndex + 1;
-          // Save snapshot for rollback if server rejects the move
-          boardSnapshot = match.board.map(row => [...row]);
+          const result = dropPiece(match.board, col, enginePlayerId,
+            match.blockedCells.length ? match.blockedCells : undefined);
+          if (!result) return;
+          // The engine never mutates the previous board.
+          boardSnapshot = match.board;
           currentTurnSnapshot = match.currentTurn;
-          const result = dropPiece(match.board, col, enginePlayerId);
-          if (!result) return; // Don't send invalid move to server
           set({
             onlineMatch: {
               ...match,

@@ -80,6 +80,7 @@ export class BotService {
       bot.difficulty,
       config,
       match.blockedCells,
+      match.players.length,
     );
   }
 

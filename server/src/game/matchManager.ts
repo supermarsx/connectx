@@ -46,6 +46,7 @@ export interface OnlineMatch {
   round: number;
   scores: Record<string, number>;
   status: "active" | "paused" | "finished";
+  awaitingNextRound?: boolean;
   moveHistory: Array<{
     playerId: string;
     col: number;
@@ -168,7 +169,9 @@ export class MatchManager {
           for (const p of match.players) {
             this.userMatchIndex.set(p.userId, match.matchId);
           }
-          if (match.status === "active") {
+          if (match.awaitingNextRound) {
+            this.startNextRound(match.matchId);
+          } else if (match.status === "active") {
             this.startTurnTimer(match.matchId);
           }
           recovered++;
@@ -302,7 +305,7 @@ export class MatchManager {
   ): Promise<MoveOutcome> {
     const match = this.matches.get(matchId);
     if (!match) return { type: "invalid", reason: "Match not found" };
-    if (match.status !== "active")
+    if (match.status !== "active" || match.awaitingNextRound)
       return { type: "invalid", reason: "Match is not active" };
 
     // ── Anti-cheat (skipped for auto-play / timeouts) ──
@@ -334,10 +337,8 @@ export class MatchManager {
     }
 
     // Re-validate after async anti-cheat — state may have changed during await
-    if (match.status !== "active")
+    if (match.status !== "active" || match.awaitingNextRound)
       return { type: "invalid", reason: "Match is no longer active" };
-
-    this.clearTurnTimer(matchId);
 
     // ── Apply move ──
     const currentPlayer = match.players[match.currentTurnIndex];
@@ -350,6 +351,7 @@ export class MatchManager {
     );
     if (!result) return { type: "invalid", reason: "Move failed" };
 
+    this.clearTurnTimer(matchId);
     match.board = result.board;
     match.moveHistory.push({
       playerId: userId,
@@ -373,7 +375,8 @@ export class MatchManager {
         match.scores[userId] = (match.scores[userId] ?? 0) + 1;
       }
 
-      const isLastRound = match.round >= match.config.totalRounds;
+      const isLastRound = match.round >= match.config.totalRounds ||
+        (match.config.mode === "fullboard" && isBoardFull(match.board, match.blockedCells));
 
       if (isLastRound) {
         match.status = "finished";
@@ -388,6 +391,7 @@ export class MatchManager {
         };
       }
 
+      match.awaitingNextRound = true;
       return {
         type: "roundEnd",
         board: match.board,
@@ -418,8 +422,8 @@ export class MatchManager {
 
   startNextRound(matchId: string): RoundStartOutcome | null {
     const match = this.matches.get(matchId);
-    if (!match) return null;
-
+    if (!match?.awaitingNextRound || match.status === "finished") return null;
+    match.awaitingNextRound = false;
     match.round += 1;
 
     const boardConfig = {
@@ -429,7 +433,7 @@ export class MatchManager {
     };
 
     if (match.config.mode === "fullboard") {
-      match.blockedCells = generateBlockedCells(match.board);
+      match.blockedCells = generateBlockedCells(match.board, match.blockedCells);
     } else {
       match.blockedCells = createBlockedGrid(boardConfig);
     }
@@ -438,12 +442,12 @@ export class MatchManager {
 
     // Rotate starting player
     match.currentTurnIndex =
-      (match.currentTurnIndex + 1) % match.players.length;
+      (match.round - 1) % match.players.length;
     this.skipDisconnectedPlayers(match);
 
     match.turnStartedAt = Date.now();
     match.moveHistory = [];
-    this.startTurnTimer(matchId);
+    if (match.status === "active") this.startTurnTimer(matchId);
 
     return {
       board: match.board,
@@ -490,7 +494,7 @@ export class MatchManager {
     if (match.status === "paused") {
       match.status = "active";
       match.turnStartedAt = Date.now();
-      this.startTurnTimer(matchId);
+      if (!match.awaitingNextRound) this.startTurnTimer(matchId);
     }
 
     return { match };

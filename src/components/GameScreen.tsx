@@ -31,20 +31,38 @@ export const GameScreen: React.FC = () => {
   const currentPlayer = config.players[currentPlayerIndex];
   const lastMove = moveHistory.length > 0 ? moveHistory[moveHistory.length - 1] : null;
 
-  // Bot auto-play
-  const botTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
+  // Keep the expensive hard search off the UI thread, and cancel it on navigation.
   useEffect(() => {
-    if (phase === 'playing' && currentPlayer?.type === 'bot') {
-      botTimerRef.current = setTimeout(() => {
-        triggerBotMove();
-      }, 500);
-    }
-
-    return () => {
-      if (botTimerRef.current) clearTimeout(botTimerRef.current);
+    if (phase !== 'playing' || currentPlayer?.type !== 'bot') return;
+    let worker: Worker | undefined;
+    let disposed = false;
+    const currentJob = () => {
+      const current = useGameStore.getState();
+      return !disposed && current.phase === 'playing' && current.board === board &&
+        current.currentPlayerIndex === currentPlayerIndex;
     };
-  }, [phase, currentPlayerIndex, currentPlayer?.type, triggerBotMove]);
+    const timer = setTimeout(() => {
+      if (!currentJob()) return;
+      if (currentPlayer.botDifficulty !== 'hard') { triggerBotMove(); return; }
+      const fallback = () => {
+        worker?.terminate();
+        if (currentJob()) useGameStore.getState().triggerBotMove('medium');
+      };
+      try {
+        worker = new Worker(new URL('../engine/bot.worker.ts', import.meta.url), { type: 'module' });
+        worker.onmessage = ({ data }: MessageEvent<number>) => {
+          worker?.terminate();
+          if (!currentJob()) return;
+          if (!Number.isInteger(data) || !isValidMove(board, data, blockedCells)) { fallback(); return; }
+          makeMove(data);
+        };
+        worker.onerror = fallback;
+        worker.postMessage({ board, player: currentPlayer.id, config: config.board,
+          blocked: config.mode === 'fullboard' ? blockedCells : undefined, players: config.players.length });
+      } catch { fallback(); }
+    }, 500);
+    return () => { disposed = true; clearTimeout(timer); worker?.terminate(); };
+  }, [phase, currentPlayerIndex, currentPlayer, board, config, blockedCells, makeMove, triggerBotMove]);
 
   // Sound effects
   const prevMoveCount = useRef(moveHistory.length);

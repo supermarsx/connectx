@@ -87,6 +87,9 @@ export interface ServerToClientEvents {
   }) => void;
 
   match_started: (data: {
+    round?: number;
+    scores?: Record<string, number>;
+    blockedCells?: boolean[][];
     matchId: string;
     board: number[][];
     turnOrder: string[];
@@ -95,6 +98,8 @@ export interface ServerToClientEvents {
   }) => void;
 
   state_update: (data: {
+    round?: number;
+    blockedCells?: boolean[][];
     board: number[][];
     currentTurn: string;
     lastMove: { row: number; col: number; playerId: string };
@@ -112,6 +117,7 @@ export interface ServerToClientEvents {
   }) => void;
 
   match_end: (data: {
+    board?: number[][];
     winner: string | null;
     finalScores: Record<string, number>;
     ratingChanges: Record<string, number>;

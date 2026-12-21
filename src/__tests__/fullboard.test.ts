@@ -114,6 +114,12 @@ describe('Full-Board mode — multi-round scenario', () => {
     expect(useGameStore.getState().phase).toBe('roundEnd');
     useGameStore.getState().nextRound();
 
+    const third = useGameStore.getState();
+    expect(third.blockedCells.flat().filter(Boolean)).toHaveLength(14);
+    expect(third.blockedCells[5][0]).toBe(true);
+    expect(third.blockedCells[5][2]).toBe(true);
+    expect(dropPiece(third.board, 0, 1, third.blockedCells)?.row).toBe(1);
+
     // Round 3: use cols 4, 5 (fresh columns)
     playVerticalWin(useGameStore, 4, 5);
     expect(useGameStore.getState().phase).toBe('matchEnd');
@@ -148,7 +154,7 @@ describe('Full-Board mode — blocked cells mechanics', () => {
     expect(result!.row).toBe(3); // lands at row 3 (above blocked rows 4,5)
   });
 
-  it('column with all cells blocked: isValidMove returns true but dropPiece fails', () => {
+  it('a fully blocked column is excluded from legal moves', () => {
     const board = createBoard({ rows: 6, cols: 7, connectN: 4 });
     const blocked = board.map(row => row.map(() => false));
     // Block entire column 3
@@ -156,8 +162,7 @@ describe('Full-Board mode — blocked cells mechanics', () => {
       blocked[r][3] = true;
     }
 
-    // isValidMove has a special case: blocked[0][col] && empty → true
-    // But dropPiece cannot actually place a piece there
+    expect(getValidMoves(board, blocked)).not.toContain(3);
     const result = dropPiece(board, 3, 1, blocked);
     expect(result).toBeNull();
   });
@@ -204,13 +209,8 @@ describe('Bot in Full-Board mode', () => {
     // The bot should pick a valid column
     expect(move).toBeGreaterThanOrEqual(0);
     expect(move).toBeLessThan(7);
-    // If it picks col 3, dropPiece would fail — but the bot may still choose it
-    // since isValidMove allows it. Verify the bot at least returns a column.
-    const result = dropPiece(board, move, 1, blocked);
-    // For unblocked columns, drop should succeed
-    if (move !== 3) {
-      expect(result).not.toBeNull();
-    }
+    expect(move).not.toBe(3);
+    expect(dropPiece(board, move, 1, blocked)).not.toBeNull();
   });
 });
 
@@ -258,5 +258,33 @@ describe('Simultaneous blocked columns', () => {
     expect(dropPiece(board, 0, 1, blocked)).toBeNull();
     expect(dropPiece(board, 1, 1, blocked)).toBeNull();
     expect(dropPiece(board, 2, 1, blocked)).toBeNull();
+  });
+});
+
+
+describe('Full-Board exhaustion and local bot parity', () => {
+  beforeEach(() => useGameStore.getState().resetToMenu());
+  it('ends a match on the last reachable space instead of entering an unplayable round', () => {
+    useGameStore.getState().updateConfig(makeFullboardConfig({ totalRounds: 5 }));
+    useGameStore.getState().startMatch();
+    const s = useGameStore.getState();
+    const blockedCells = s.board.map(row => row.map(() => true));
+    blockedCells[0][0] = false;
+    useGameStore.setState({ blockedCells });
+    s.makeMove(0);
+    expect(useGameStore.getState().phase).toBe('matchEnd');
+    expect(useGameStore.getState().isDraw).toBe(true);
+  });
+  it('a local medium bot blocks player three rather than assuming two players', () => {
+    const players = makeFullboardConfig().players!;
+    players[0] = { ...players[0], type: 'bot', botDifficulty: 'medium' };
+    players.push({ ...players[1], id: 3, name: 'P3' });
+    const s = useGameStore.getState();
+    s.updateConfig(makeFullboardConfig({ players })); s.startMatch();
+    const board = createBoard();
+    board[5][0] = board[4][0] = board[3][0] = 3;
+    useGameStore.setState({ board });
+    s.triggerBotMove();
+    expect(useGameStore.getState().board[2][0]).toBe(1);
   });
 });

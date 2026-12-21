@@ -124,6 +124,7 @@ export const LobbyScreen: React.FC = () => {
       setCustomConnectN(preset.connectN);
     }
   };
+  const [customRounds, setCustomRounds] = React.useState(false);
   const handleCustomChange = (field: 'rows' | 'cols' | 'connectN', value: number) => {
     let rows = customRows, cols = customCols, connectN = customConnectN;
     if (field === 'rows') rows = value;
@@ -256,7 +257,7 @@ export const LobbyScreen: React.FC = () => {
                 min={4}
                 max={20}
                 value={customRows}
-                onChange={e => handleCustomChange('rows', Math.max(4, Math.min(20, Number(e.target.value))))}
+                onChange={e => handleCustomChange('rows', Math.max(4, Math.min(20, Math.trunc(Number(e.target.value)))))}
                 style={{ width: 48, marginLeft: 4, fontWeight: 600, border: '1px solid #ccc', borderRadius: 6, padding: '2px 6px' }}
               />
             </label>
@@ -266,7 +267,7 @@ export const LobbyScreen: React.FC = () => {
                 min={4}
                 max={20}
                 value={customCols}
-                onChange={e => handleCustomChange('cols', Math.max(4, Math.min(20, Number(e.target.value))))}
+                onChange={e => handleCustomChange('cols', Math.max(4, Math.min(20, Math.trunc(Number(e.target.value)))))}
                 style={{ width: 48, marginLeft: 4, fontWeight: 600, border: '1px solid #ccc', borderRadius: 6, padding: '2px 6px' }}
               />
             </label>
@@ -276,7 +277,7 @@ export const LobbyScreen: React.FC = () => {
                 min={3}
                 max={Math.max(customRows, customCols)}
                 value={customConnectN}
-                onChange={e => handleCustomChange('connectN', Math.max(3, Math.min(Math.max(customRows, customCols), Number(e.target.value))))}
+                onChange={e => handleCustomChange('connectN', Math.max(3, Math.min(Math.max(customRows, customCols), Math.trunc(Number(e.target.value)))))}
                 style={{ width: 48, marginLeft: 4, fontWeight: 600, border: '1px solid #ccc', borderRadius: 6, padding: '2px 6px' }}
               />
             </label>
@@ -307,16 +308,16 @@ export const LobbyScreen: React.FC = () => {
           {[1, 3, 5].map(r => (
             <button
               key={r}
-              onClick={() => updateConfig({ totalRounds: r, matchWinCondition: 'fixed-rounds' })}
-              style={pillStyle(config.totalRounds === r && config.matchWinCondition === 'fixed-rounds')}
+              onClick={() => { setCustomRounds(false); updateConfig({ totalRounds: r, matchWinCondition: 'fixed-rounds' }); }}
+              style={pillStyle(!customRounds && config.totalRounds === r && config.matchWinCondition === 'fixed-rounds')}
             >
               {r}
             </button>
           ))}
           <button
             key="custom-rounds"
-            onClick={() => updateConfig({ matchWinCondition: 'fixed-rounds' })}
-            style={pillStyle(config.matchWinCondition === 'fixed-rounds' && ![1,3,5].includes(config.totalRounds))}
+            onClick={() => { setCustomRounds(true); updateConfig({ matchWinCondition: 'fixed-rounds' }); }}
+            style={pillStyle(config.matchWinCondition === 'fixed-rounds' && (customRounds || ![1,3,5].includes(config.totalRounds)))}
           >
             Custom
           </button>
@@ -329,13 +330,13 @@ export const LobbyScreen: React.FC = () => {
               Up to the Brim
             </button>
           )}
-          {config.matchWinCondition === 'fixed-rounds' && ![1,3,5].includes(config.totalRounds) && (
+          {config.matchWinCondition === 'fixed-rounds' && (customRounds || ![1,3,5].includes(config.totalRounds)) && (
             <input
               type="number"
               min={1}
               max={99}
               value={config.totalRounds}
-              onChange={e => updateConfig({ totalRounds: Math.max(1, Math.min(99, Number(e.target.value))) })}
+              onChange={e => updateConfig({ totalRounds: Math.max(1, Math.min(99, Math.trunc(Number(e.target.value)))) })}
               style={{ width: 56, marginLeft: 8, fontWeight: 600, border: '1px solid #ccc', borderRadius: 6, padding: '2px 6px' }}
             />
           )}

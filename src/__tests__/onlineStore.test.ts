@@ -433,6 +433,16 @@ describe('socket events', () => {
     expect(s.onlineMatch!.myPlayerId).toBe('u1');
   });
 
+  it('a round-start snapshot clears the intermission and restores blocked cells', () => {
+    const config = { mode: 'fullboard', rows: 2, cols: 2, connectN: 4, totalRounds: 3 };
+    emitMockEvent('match_started', { matchId: 'm', board: [[0,0],[0,0]], config, currentTurn: 'a', turnOrder: ['a','b'] });
+    emitMockEvent('round_end', { winner: 'a', roundNumber: 1, scores: {a:1,b:0}, isDraw: false, board: [[0,0],[1,2]] });
+    emitMockEvent('state_update', { round: 2, board: [[0,0],[0,0]], currentTurn:'b', scores:{a:1,b:0},
+      lastMove:{row:-1,col:-1,playerId:''}, blockedCells:[[false,false],[true,true]] });
+    expect(useOnlineStore.getState()).toMatchObject({ onlinePhase:'online-playing',
+      onlineMatch:{ round:2, winner:null, isDraw:false, lastMove:null, currentTurn:'b', blockedCells:[[false,false],[true,true]] } });
+  });
+
   it('state_update updates board and turn', () => {
     useOnlineStore.setState({
       onlineMatch: {
