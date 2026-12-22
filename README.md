@@ -4,7 +4,7 @@ Drop a piece into a column and connect a line before your opponent does. Play on
 
 [![CI](https://img.shields.io/github/actions/workflow/status/supermarsx/connectx/ci.yml?style=flat-square&label=CI)](https://github.com/supermarsx/connectx/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-MIT-bca9ff?style=flat-square)](license.md)
 
-**[Player guide](https://supermarsx.github.io/connectx/)** · **[Web releases](https://github.com/supermarsx/connectx/releases)** · **[Game specification](spec.md)**
+**[Player guide](https://supermarsx.github.io/connectx/)** · **[Build and play](#play-locally)** · **[Game specification](spec.md)**
 
 ![A local Classic match in ConnectX](docs/assets/classic.png)
 
